@@ -18,10 +18,13 @@ The source directory must contain at least 8 distinct iris PNG files.
 """
 import argparse
 import base64
+import hashlib
 import io
+import json
 import os
 import re
 import sys
+import uuid
 
 try:
     from PIL import Image
@@ -55,42 +58,49 @@ NO_CBEFF = {
     'person12_without_cbeff': 'any_reference_id_that_is_not_inserted',
 }
 
-TEMPLATE = '''<?xml version="1.0" ?>
-<BIR>
-   <BIRInfo/>
-   <BIR>
-      <Version>
-         <Major>1</Major>
-         <Minor>1</Minor>
-      </Version>
-      <CBEFFVersion>
-         <Major>1</Major>
-         <Minor>1</Minor>
-      </CBEFFVersion>
-      <BIRInfo>
-         <Integrity>false</Integrity>
-      </BIRInfo>
-      <BDBInfo>
-         <Format>
-            <Organization>Mosip</Organization>
-            <Type>257</Type>
-         </Format>
-         <CreationDate>{creation_date}</CreationDate>
-         <Type>IRIS</Type>
-         <Subtype>{subtype}</Subtype>
-         <Level>Raw</Level>
-         <Purpose>Enroll</Purpose>
-         <Quality>
-            <Algorithm>
-               <Organization>HMAC</Organization>
-               <Organization>SHA-256</Organization>
-            </Algorithm>
-            <Score>100</Score>
-         </Quality>
-      </BDBInfo>
-      <BDB>{bdb}</BDB>
-   </BIR>
-</BIR>'''
+
+def stable_uuid(persona):
+    """A deterministic RFC-4122 v4-form UUID for a persona name.
+
+    Many ABIS implementations (vse among them) key people by the 16 bytes of
+    a 36-character UUID reference id and refuse anything else, so the sample
+    set uses UUID reference ids. Deriving them from the persona name keeps the
+    set reproducible: the same name always maps to the same UUID.
+    """
+    h = hashlib.md5(('abis-testing-kit:' + persona).encode()).digest()
+    b = bytearray(h[:16])
+    b[6] = (b[6] & 0x0F) | 0x40  # version 4
+    b[8] = (b[8] & 0x3F) | 0x80  # RFC 4122 variant
+    return str(uuid.UUID(bytes=bytes(b)))
+
+# The CBEFF format below mirrors what a real MOSIP datashare/BDR serves:
+# lowercase elements with attributes (xmltodict reads @type/@subtype), the
+# urn:oid namespace, and a plain JPEG BDB. The upstream sample_data used
+# uppercase element-style XML (<BDBInfo><Type>IRIS</Type>...) which a real
+# MOSIP embedding extractor rejects with 422-PKT-ERR (missing field `bir`).
+#
+# Each file carries BOTH eyes of one subject (SD301D captures L and R per
+# person), like real MOSIP iris CBEFFs do. A single-eye file makes the
+# extractor answer 422-PKT-ERR-IRIS-BIOEXC-<side>, which some ABIS
+# implementations treat as a hard failure.
+TEMPLATE = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<bir xmlns="urn:oid:1.1.19785.0.257.1.7.0">
+    <bir-info integrity="false" creation-date="{creation_date_compact}"><index>0</index></bir-info>
+    <bir>
+        <bir-info integrity="false" creation-date="{creation_date_compact}"><index>0</index></bir-info>
+        <bdb-info format-owner="257" format-type="9" encryption="false" creation-date="{creation_date_compact}" type="iris"/>
+        <bir>
+            <bir-info integrity="false" creation-date="{creation_date_compact}"><index>160200</index></bir-info>
+            <bdb-info format-owner="257" format-type="9" encryption="false" creation-date="{creation_date_compact}" subtype="left"/>
+            <bdb>{bdb_left}</bdb>
+        </bir>
+        <bir>
+            <bir-info integrity="false" creation-date="{creation_date_compact}"><index>160201</index></bir-info>
+            <bdb-info format-owner="257" format-type="9" encryption="false" creation-date="{creation_date_compact}" subtype="right"/>
+            <bdb>{bdb_right}</bdb>
+        </bir>
+    </bir>
+</bir>'''
 
 
 def png_to_jpeg_b64(png_path):
@@ -114,26 +124,50 @@ def main():
         print("need at least %d distinct PNGs, found %d" % (len(groups), len(pngs)), file=sys.stderr)
         sys.exit(1)
 
-    group_bdb = {}
-    group_subtype = {}
-    for i, g in enumerate(groups):
-        bdb = png_to_jpeg_b64(os.path.join(args.source, pngs[i]))
-        group_bdb[g] = bdb
-        # alternate Left/Right eye like the original samples
-        group_subtype[g] = 'Left Eye' if i % 2 == 0 else 'Right Eye'
-        print("group %s <- %s (%s, %d b64 chars)" % (g, pngs[i], group_subtype[g], len(bdb)))
+    # pair each subject's left/right captures: 00002223_dryrun-R_L_01.png and
+    # 00002223_dryrun-R_R_01.png belong to the same subject
+    subjects = []
+    for f in pngs:
+        m = re.match(r'(\d+_dryrun-R)_L_(\d+\.png)$', f)
+        if m:
+            right = m.group(1) + '_R_' + m.group(2)
+            if right in pngs:
+                subjects.append((f, right))
+    groups = sorted(set(PERSONA_GROUPS.values()))
+    if len(subjects) < len(groups):
+        print("need at least %d subjects with both L and R captures, found %d" % (len(groups), len(subjects)), file=sys.stderr)
+        sys.exit(1)
 
-    # write one cbeff per persona that needs one
+    group_bdb = {}
+    for i, g in enumerate(groups):
+        left_png, right_png = subjects[i]
+        group_bdb[g] = (png_to_jpeg_b64(os.path.join(args.source, left_png)),
+                        png_to_jpeg_b64(os.path.join(args.source, right_png)))
+        print("group %s <- %s + %s" % (g, left_png, right_png))
+
+    # write one cbeff per persona that needs one, named by its UUID reference
+    # id (the kit serves /abis/cbeff/<reference_id> from the file name), and
+    # rebuild persona_data.json with the same ids
+    personas = []
     for persona, g in sorted(PERSONA_GROUPS.items()):
-        reference_id = persona
+        reference_id = stable_uuid(persona)
         out = os.path.join(args.dest, reference_id + '.xml')
         with open(out, 'w') as f:
             f.write(TEMPLATE.format(
-                creation_date='2026-01-01 00:00:00.000000',
-                subtype=group_subtype[g],
-                bdb=group_bdb[g],
+                creation_date_compact='20260101T000000Z',
+                bdb_left=group_bdb[g][0],
+                bdb_right=group_bdb[g][1],
             ))
-        print("wrote %s (group %s)" % (out, g))
+        personas.append({'name': persona, 'reference_id': reference_id})
+        print("wrote %s (%s, group %s)" % (out, persona, g))
+
+    for persona, refid in sorted(NO_CBEFF.items()):
+        personas.append({'name': persona, 'reference_id': refid})
+    personas.sort(key=lambda p: p['name'])
+    with open(os.path.join(args.dest, 'persona_data.json'), 'w') as f:
+        json.dump(personas, f, indent=4)
+        f.write('\n')
+    print("wrote persona_data.json (%d personas)" % len(personas))
 
     print("done: %d cbeff files, %d distinct biometrics" % (len(PERSONA_GROUPS), len(groups)))
 

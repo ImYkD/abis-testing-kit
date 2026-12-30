@@ -1,7 +1,19 @@
 [
     {
         "name": "person1",
-        "reference_id": "person1"
+        "reference_id": "ea30bfb3-3f36-4340-96e0-d6e2a8757734"
+    },
+    {
+        "name": "person10",
+        "reference_id": "8c11acd5-a81c-43f8-93ee-ed1228cb283f"
+    },
+    {
+        "name": "person11",
+        "reference_id": "dae5fdf2-e3e7-446d-961f-83e82f3983bb"
+    },
+    {
+        "name": "person12_without_cbeff",
+        "reference_id": "any_reference_id_that_is_not_inserted"
     },
     {
         "name": "person2_unknown",
@@ -13,39 +25,39 @@
     },
     {
         "name": "person4",
-        "reference_id": "person4"
+        "reference_id": "4cfa9cc2-0f73-42c5-9b9d-2cc9acc1672f"
     },
     {
         "name": "person5",
-        "reference_id": "person5"
+        "reference_id": "a13029ce-63b4-4377-8256-68f0e9b5343a"
     },
     {
         "name": "person5_duplicate_1",
-        "reference_id": "person5_duplicate_1"
+        "reference_id": "0df46f79-edb3-4f35-9e61-5fce9a6e90cc"
     },
     {
         "name": "person6",
-        "reference_id": "person6"
+        "reference_id": "5c690c26-dbc0-4598-9b1e-e55c6147f431"
     },
     {
         "name": "person6_duplicate_1",
-        "reference_id": "person6_duplicate_1"
+        "reference_id": "9087ff87-da3c-4cc5-98ea-6f37dcde7297"
     },
     {
         "name": "person6_duplicate_2",
-        "reference_id": "person6_duplicate_2"
+        "reference_id": "ba09f1b4-efe0-49ae-a576-5437c361ea0f"
     },
     {
         "name": "person7",
-        "reference_id": "person7"
+        "reference_id": "b7d1a2fe-dc38-4610-93fe-971e3cf09223"
     },
     {
         "name": "person7_duplicate_1",
-        "reference_id": "person7_duplicate_1"
+        "reference_id": "084261ea-8370-474e-a16e-31a9d0ff1170"
     },
     {
         "name": "person7_duplicate_2",
-        "reference_id": "person7_duplicate_2"
+        "reference_id": "154e474c-8bac-4c0f-84ee-ad5ed8b466c6"
     },
     {
         "name": "person8_no_reference_id",
@@ -53,18 +65,6 @@
     },
     {
         "name": "person9",
-        "reference_id": "person9"
-    },
-    {
-        "name": "person10",
-        "reference_id": "person10"
-    },
-    {
-        "name": "person11",
-        "reference_id": "person11"
-    },
-    {
-        "name": "person12_without_cbeff",
-        "reference_id": "any_reference_id_that_is_not_inserted"
+        "reference_id": "b4f88aba-608a-4646-ad25-2f5f494baae8"
     }
 ]
