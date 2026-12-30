@@ -21,6 +21,12 @@ Provides a test framework for testing ABIS
 **Common list test cases**
 * [list of test cases](./docs/testcases.md)
 
+**Retrieving results**
+* `GET /abis/test/<run_name>` returns the result JSON for a run (same data as the file below).
+* Results are also written to a file inside the container: `/opt/abis-testing-kit/src/result/<run_name>.json`.
+* `POST /abis/test/status` returns the current run status and logs.
+* Note: `POST /abis/test/result` does not exist; use the endpoints above.
+
 **Documentation**
 * [How to write test cases](./docs/testcase.json.md)
 * [How to add test data](./docs/personadata.md)

@@ -112,7 +112,7 @@ def parse_step(st: str):
             step["method"] = method
             step["parameters"] = parameters
         else:
-            m = re.findall('((?i)expect)\\(.*\\)', mstr)
+            m = re.findall('(expect)\\(.*\\)', mstr, re.IGNORECASE)
             if len(m) == 1:
                 p = re.findall('\\((.*)\\)', mstr)
                 if len(p) == 1:

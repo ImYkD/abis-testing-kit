@@ -10,3 +10,5 @@
 /src/orchestrator/temp_data/*
 /src/job_data/*
 /tmp
+__pycache__/
+*.pyc

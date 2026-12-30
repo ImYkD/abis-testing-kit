@@ -7,5 +7,6 @@
     "atk.queue.client_id": "",
     "atk.app.callback_url": "http://localhost:8000/cbeff/",
     "atk.app.abis_response_timeout": "30",
-    "atk.app.abis_threshold": "60"
+    "atk.app.abis_threshold": "60",
+    "atk.app.run_start_cleanup": "false"
 }

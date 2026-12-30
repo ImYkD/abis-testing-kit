@@ -1,7 +1,7 @@
 [
     {
         "name": "person1",
-        "reference_id": "r1"
+        "reference_id": "person1"
     },
     {
         "name": "person2_unknown",
@@ -13,39 +13,39 @@
     },
     {
         "name": "person4",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person4"
     },
     {
         "name": "person5",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person5"
     },
     {
         "name": "person5_duplicate_1",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person5_duplicate_1"
     },
     {
         "name": "person6",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person6"
     },
     {
         "name": "person6_duplicate_1",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person6_duplicate_1"
     },
     {
         "name": "person6_duplicate_2",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person6_duplicate_2"
     },
     {
         "name": "person7",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person7"
     },
     {
         "name": "person7_duplicate_1",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person7_duplicate_1"
     },
     {
         "name": "person7_duplicate_2",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person7_duplicate_2"
     },
     {
         "name": "person8_no_reference_id",
@@ -53,15 +53,15 @@
     },
     {
         "name": "person9",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person9"
     },
     {
         "name": "person10",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person10"
     },
     {
         "name": "person11",
-        "reference_id": "<cbeff reqd>"
+        "reference_id": "person11"
     },
     {
         "name": "person12_without_cbeff",

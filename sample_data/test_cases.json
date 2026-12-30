@@ -10,14 +10,14 @@
         "testId": "**#2",
         "testDescription": "Send insert request to abis with wrong reference id for which there is no biometric file present and verify abis is returning error code.",
         "steps": [
-            "insert(person2_unknown)"
+            "insert(person2_unknown).expect(returnValue, 2).expect(failureReason, 7)"
         ]
     },
     {
         "testId": "**#3",
         "testDescription": "Send insert request to abis with null reference id. ABIS should not be able to process the request.",
         "steps": [
-            "insert(person3_no_reference_id).expect(returnValue, 2).expect(failureReason, 7)"
+            "insert(person3_no_reference_id).expect(returnValue, 2).expect(failureReason, 5)"
         ]
     },
     {

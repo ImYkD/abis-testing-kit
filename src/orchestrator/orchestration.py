@@ -30,6 +30,7 @@ class Orchestrator:
         log_abs_path = os.path.abspath(
             os.path.join(os.path.dirname(os.path.abspath(__file__)), './../', 'result', self.run_id + '.json'))
         store_abs_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), './../', 'store'))
+        self.store_path = store_abs_path
         test_case_file_path = os.path.join(store_abs_path, 'test_cases.json')
         persona_data_file_path = os.path.join(store_abs_path, 'persona_data.json')
         if not os.path.isfile(test_case_file_path):
@@ -53,14 +54,25 @@ class Orchestrator:
 
         parsed_test_cases = parse_test_cases(test_cases)
 
+        """ optional run-start cleanup: delete all personas that carry a cbeff,
+            so the suite always runs against a clean ABIS gallery """
+        if str(self.app_conf.run_start_cleanup).lower() in ('true', '1', 'yes'):
+            self.cleanup_before_run()
+
         for ptc in parsed_test_cases:
             Logs(run_id=self.run_id, log="Test: "+ptc['testId']+" is running.").save()
             request_ids = []
             ptc['runId'] = self.run_id
-            if 'config' in ptc:
+            if 'flags' in ptc:
+                config = ptc['flags']
+            elif 'config' in ptc:
                 config = ptc['config']
             else:
                 config = {}
+            if 'flags' in ptc and 'config' in ptc:
+                Logs(run_id=self.run_id,
+                     log="Test: " + ptc['testId'] + " warning: test case defines both 'flags' and 'config';"
+                         + " using 'flags' and ignoring 'config'.").save()
             for idx, val in enumerate(ptc['steps']):
                 ptc['steps'][idx]['requestStatus'] = False
                 ptc['steps'][idx]['requestMsg'] = ''
@@ -126,6 +138,38 @@ class Orchestrator:
         for ent in final_results:
             Logs(run_id=self.run_id, log="Test: "+ent['testId']+", result: "+str(ent['testResults'])).save()
         return
+
+    def cleanup_before_run(self):
+        """ Delete every persona that has a cbeff in the store, so repeated
+            runs do not accumulate leftover records in the ABIS gallery.
+            Delete of a reference id that is not present must not fail the run:
+            ABIS returns returnValue 2 / failureReason 2 (referenceId not found),
+            which is an acceptable outcome for a cleanup. """
+        cleanup_ids = []
+        for name, persona in self.store.items():
+            reference_id = persona.get('reference_id', '')
+            if reference_id and os.path.isfile(
+                    os.path.join(self.store_path, reference_id + '.xml')):
+                request_id = uuid.uuid4().hex
+                status, msg, request = delete(request_id, reference_id)
+                Logs(run_id=self.run_id,
+                     log="Cleanup: delete request for persona " + name + " (" + reference_id + "), "
+                         + "request id: " + request_id + ", sent: " + str(status)).save()
+                cleanup_ids.append(request_id)
+        if not cleanup_ids:
+            Logs(run_id=self.run_id, log="Cleanup: nothing to delete, no personas with cbeff files found.").save()
+            return
+        Logs(run_id=self.run_id, log="Cleanup: waiting for " + str(len(cleanup_ids)) + " delete responses").save()
+        self.responseChecker(cleanup_ids)
+        for rid in cleanup_ids:
+            request_map = RequestMap.objects.filter(request_id=rid).first()
+            if request_map is not None:
+                response = request_map.response.replace("\'", "\"")
+                Logs(run_id=self.run_id, log="Cleanup: delete response for request id " + rid + ": "
+                     + str(response)).save()
+            else:
+                Logs(run_id=self.run_id, log="Cleanup: no response for request id " + rid).save()
+        Logs(run_id=self.run_id, log="Cleanup: run-start cleanup finished").save()
 
     def run_insert(self, st, request_id):
         person = st['parameters'][0]

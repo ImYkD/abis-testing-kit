@@ -47,7 +47,12 @@ def analyse(test: Dict, store: Dict):
         else:
             failed += 1
             test['steps'][idx]['passed'] = False
-            analysis.append('Step #' + str(idx + 1) + ' failed: structure validation failed')
+            validation_msg = step.get('responseStructureValidation', {}).get('msg', '')
+            if validation_msg:
+                analysis.append('Step #' + str(idx + 1) + ' failed: structure validation failed: ' + str(validation_msg)
+                                 + ' (expectations were not evaluated)')
+            else:
+                analysis.append('Step #' + str(idx + 1) + ' failed: structure validation failed')
 
     if failed == 0:
         test['testResults']['status'] = 'passed'

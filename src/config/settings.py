@@ -32,4 +32,5 @@ class AppConfig:
     callback_url = os.getenv("atk.app.callback_url")  # default 'http://localhost:8000/'
     abis_response_timeout = os.getenv("atk.app.abis_response_timeout")
     abis_threshold = os.getenv("atk.app.abis_threshold")
+    run_start_cleanup = os.getenv("atk.app.run_start_cleanup")  # 'true' to delete all personas before a run
 
